@@ -1,0 +1,173 @@
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Switch } from 'react-native';
+
+const buttons = [
+  ['C', '+/-', '%', '/'],
+  ['7', '8', '9', '×'],
+  ['4', '5', '6', '-'],
+  ['1', '2', '3', '+'],
+  ['0', '.', '⌫', '='],
+];
+
+export default function Calculator() {
+  const [darkMode, setDarkMode] = useState(false);
+  const [expression, setExpression] = useState('');
+  const [result, setResult] = useState('0');
+
+  const toggleDarkMode = () => setDarkMode((prev) => !prev);
+
+  const handleButton = (button) => {
+    if (button === 'C') {
+      setExpression('');
+      setResult('0');
+    } else if (button === '⌫') {
+      setExpression(expression.slice(0, -1));
+    } else if (button === '=') {
+      try {
+        // Replace multiplication symbol for eval
+        const evalExpression = expression.replace(/×/g, '*');
+        // eslint-disable-next-line no-eval
+        const evalResult = eval(evalExpression);
+        setResult(evalResult.toString());
+      } catch (e) {
+        setResult('Error');
+      }
+      return; // skip adding '=' to expression
+    } else if (button === '+/-') {
+      // Simple toggle sign of current number
+      try {
+        let parts = expression.split(/[\+\-\*\/%]/);
+        let last = parts.pop();
+        if (last.startsWith('-')) {
+          last = last.substring(1);
+        } else {
+          last = '-' + last;
+        }
+        parts.push(last);
+        const newExpr = parts.join(expression.match(/[\+\-\*\/%]/g)?.join('') || '');
+        setExpression(newExpr);
+      } catch {
+        // fallback: just toggle by adding '-'
+        if (expression.startsWith('-')) setExpression(expression.substring(1));
+        else setExpression('-' + expression);
+      }
+    } else {
+      setExpression(expression + button);
+    }
+  };
+
+  const themeStyles = darkMode ? styles.dark : styles.light;
+
+  return (
+    <View style={[styles.container, themeStyles.container]}>
+      <View style={styles.statusBar}>
+        <Text style={[styles.darkModeText, themeStyles.text]}>Dark Mode</Text>
+        <Switch value={darkMode} onValueChange={toggleDarkMode} />
+      </View>
+      <View style={styles.displayContainer}>
+        <Text style={[styles.expression, themeStyles.text]}>{expression || '0'}</Text>
+        <Text style={[styles.result, themeStyles.text]}>{result}</Text>
+      </View>
+      <View style={styles.buttonsContainer}>
+        {buttons.map((row, rIndex) => (
+          <View key={rIndex} style={styles.row}>
+            {row.map((button) => (
+              <TouchableOpacity
+                key={button}
+                style={[styles.button, themeStyles.button]}
+                onPress={() => handleButton(button)}
+              >
+                <Text style={[styles.buttonText, themeStyles.text]}>
+                  {button}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const commonButtonStyles = {
+  width: 70,
+  height: 70,
+  borderRadius: 15,
+  justifyContent: 'center',
+  alignItems: 'center',
+  margin: 5,
+  shadowOffset: { width: 3, height: 3 },
+  shadowOpacity: 0.2,
+  shadowRadius: 3,
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 20,
+  },
+  statusBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  darkModeText: {
+    marginRight: 10,
+    fontWeight: 'bold',
+  },
+  displayContainer: {
+    marginBottom: 30,
+  },
+  expression: {
+    fontSize: 20,
+    color: '#999',
+    textAlign: 'right',
+  },
+  result: {
+    fontSize: 60,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    marginTop: 5,
+  },
+  buttonsContainer: {
+    justifyContent: 'center',
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  button: {
+    ...commonButtonStyles,
+  },
+  buttonText: {
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  light: {
+    container: {
+      backgroundColor: '#f9faff',
+    },
+    text: {
+      color: '#007aff',
+    },
+    button: {
+      backgroundColor: '#fff',
+      shadowColor: '#a4b0c3',
+      shadowOffset: { width: 3, height: 3 },
+    },
+  },
+  dark: {
+    container: {
+      backgroundColor: '#2c2f42',
+    },
+    text: {
+      color: '#fff',
+    },
+    button: {
+      backgroundColor: '#3c3f53',
+      shadowColor: '#1a1c2b',
+      shadowOffset: { width: 1, height: 1 },
+    },
+  },
+});
